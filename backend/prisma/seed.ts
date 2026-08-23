@@ -137,15 +137,25 @@ async function main() {
     });
 
     await prisma.medicineInventory.upsert({
-        where: { drugName: 'Paracetamol 500mg' },
+        where: {
+            drugName_branchId: {
+                drugName: 'Paracetamol 500mg',
+                branchId: mainBranch.id
+            }
+        },
         update: {},
-        create: { drugName: 'Paracetamol 500mg', manufacturer: 'GSK', batchNo: 'B-1001', expiryDate: new Date('2028-01-01'), stockQuantity: 5000, unitPrice: 2.5 }
+        create: { drugName: 'Paracetamol 500mg', branchId: mainBranch.id, manufacturer: 'GSK', batchNo: 'B-1001', expiryDate: new Date('2028-01-01'), stockQuantity: 5000, unitPrice: 2.5 }
     });
 
     await prisma.medicineInventory.upsert({
-        where: { drugName: 'Amoxicillin 500mg' },
+        where: {
+            drugName_branchId: {
+                drugName: 'Amoxicillin 500mg',
+                branchId: mainBranch.id
+            }
+        },
         update: {},
-        create: { drugName: 'Amoxicillin 500mg', manufacturer: 'Cipla', batchNo: 'A-2005', expiryDate: new Date('2027-06-01'), stockQuantity: 2000, unitPrice: 8.0 }
+        create: { drugName: 'Amoxicillin 500mg', branchId: mainBranch.id, manufacturer: 'Cipla', batchNo: 'A-2005', expiryDate: new Date('2027-06-01'), stockQuantity: 2000, unitPrice: 8.0 }
     });
 
     console.log('🌱 Initiating Enterprise HMS Database Seeding (Statutory & Test Data)...');
