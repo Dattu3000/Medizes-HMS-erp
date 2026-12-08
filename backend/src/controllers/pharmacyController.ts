@@ -136,31 +136,40 @@ export const bulkAddMedicines = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Invalid format. Expected an array." });
         }
 
-        await prisma.$transaction(
-            medicines.map((m: any) => {
+        await prisma.$transaction(async (tx) => {
+            for (const m of medicines as any[]) {
                 const stockQty = parseInt(m.stockQuantity) || 0;
                 const price = parseFloat(m.unitPrice) || 0;
 
-                return prisma.medicineInventory.upsert({
-                    where: { drugName: m.drugName },
-                    update: {
-                        stockQuantity: { increment: stockQty },
-                        unitPrice: price,
-                        expiryDate: new Date(m.expiryDate),
-                        batchNo: m.batchNo,
-                        manufacturer: m.manufacturer || ""
-                    },
-                    create: {
-                        drugName: m.drugName,
-                        manufacturer: m.manufacturer || "",
-                        batchNo: m.batchNo,
-                        expiryDate: new Date(m.expiryDate),
-                        stockQuantity: stockQty,
-                        unitPrice: price
-                    }
+                const existing = await tx.medicineInventory.findFirst({
+                    where: { drugName: m.drugName }
                 });
-            })
-        );
+
+                if (existing) {
+                    await tx.medicineInventory.update({
+                        where: { id: existing.id },
+                        data: {
+                            stockQuantity: { increment: stockQty },
+                            unitPrice: price,
+                            expiryDate: new Date(m.expiryDate),
+                            batchNo: m.batchNo,
+                            manufacturer: m.manufacturer || ""
+                        }
+                    });
+                } else {
+                    await tx.medicineInventory.create({
+                        data: {
+                            drugName: m.drugName,
+                            manufacturer: m.manufacturer || "",
+                            batchNo: m.batchNo,
+                            expiryDate: new Date(m.expiryDate),
+                            stockQuantity: stockQty,
+                            unitPrice: price
+                        }
+                    });
+                }
+            }
+        });
 
         res.status(201).json({ message: "Bulk upload successful" });
     } catch (error) {
@@ -207,7 +216,7 @@ export const dispensePrescription = async (req: Request, res: Response) => {
             let subTotal = 0;
 
             for (const med of medicines) {
-                const drug = await tx.medicineInventory.findUnique({
+                const drug = await tx.medicineInventory.findFirst({
                     where: { drugName: med.drugName }
                 });
                 if (!drug || drug.stockQuantity < 1) {
@@ -374,7 +383,7 @@ export const undoDispensePrescription = async (req: Request, res: Response) => {
         await prisma.$transaction(async (tx) => {
             // Restore stock
             for (const med of medicines) {
-                const drug = await tx.medicineInventory.findUnique({
+                const drug = await tx.medicineInventory.findFirst({
                     where: { drugName: med.drugName }
                 });
                 if (drug) {

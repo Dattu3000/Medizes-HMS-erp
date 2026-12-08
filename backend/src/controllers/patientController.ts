@@ -252,7 +252,7 @@ export const createPrescription = async (req: Request, res: Response) => {
         // Stock check for each medicine
         const outOfStock: string[] = [];
         for (const med of medicines) {
-            const inventory = await prisma.medicineInventory.findUnique({
+            const inventory = await prisma.medicineInventory.findFirst({
                 where: { drugName: med.drugName }
             });
             if (!inventory || inventory.stockQuantity < 1) {
